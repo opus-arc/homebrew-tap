@@ -1,47 +1,44 @@
 class Mcat < Formula
   desc "Apple Music recorder with optional MIDI and MusicXML transcription"
   homepage "https://github.com/opus-arc/MusicCat"
-  url "https://github.com/opus-arc/MusicCat/releases/download/v0.3.0/mcat-macos-arm64-v0.3.0.tar.gz"
-  sha256 "f127da9b68131016cf143f8778cde2dd6c0fc11e3a6202a90017013e8d62f879"
+  url "https://github.com/opus-arc/MusicCat/releases/download/v0.5.12/mcat-macos-arm64-v0.5.12.tar.gz"
+  sha256 "19d16e6b2f498100ec5bbbb96ae7ba64dd64a63c9934411fa32831d655d13389"
   license "Apache-2.0"
 
+  depends_on arch: :arm64
   depends_on "ffmpeg"
   depends_on "fileicon"
-  depends_on :macos
+  depends_on macos: :golden_gate
   depends_on "sox"
 
   def install
     bin.install "mcat"
+    pkgshare.install "web"
     prefix.install "README.md"
     prefix.install "LICENSE"
   end
 
   def caveats
     <<~EOS
-      mcat also requires:
-        - Apple Music
-        - a configured CoreAudio virtual audio device
-          (such as BlackHole, Loopback, or Soundflower)
+      Configure a CoreAudio virtual input for Apple Music and allow the launching
+      app to control Music. Managed playlists also require Accessibility access.
+      Keep Loopback open when using a Loopback-provided device.
 
-      Downloading albums before recording is recommended but not required.
-      mcat does not repair or splice network interruptions.
-      Disable Apple Music AutoMix/Crossfade before recording complete tracks.
+      To record a playlist as MIDI, install Transkun on PATH and run
+        mcat -p "Playlist Name"
+      For a full audio archive, run
+        mcat -r -p "Playlist Name"
+      Check the capture setup with mcat --test and model availability with
+      mcat --models. MusicXML transcription also requires midiscribe and its model.
 
-      If the optional Transkun CLI is available on PATH, successful recordings
-      also produce <Album>/midi/<Track>.mid.
-      If the optional midiscribe CLI and model are also available, MusicCat
-      produces <Album>/score/<Track>.musicxml. Check with:
-        mcat --models
-
-      Loopback must be open while using a Loopback-provided virtual device.
-
-      After installation:
-        mcat --test
-        mcat --help
+      To browse the MIDI library, use a Python environment with mido and put
+      bbpl, ffmpeg and ffprobe on PATH. Start the library server with
+        python3 "#{opt_pkgshare}/web/library_server.py" --library "/path/to/Mcat Library"
     EOS
   end
 
   test do
-    assert_match "mcat 0.3.0", shell_output("#{bin}/mcat --version")
+    assert_path_exists pkgshare/"web/library_server.py"
+    assert_match "mcat 0.5.12", shell_output("#{bin}/mcat --version")
   end
 end
