@@ -1,8 +1,8 @@
 class Mcat < Formula
   desc "Apple Music recorder with optional MIDI and MusicXML transcription"
   homepage "https://github.com/opus-arc/MusicCat"
-  url "https://github.com/opus-arc/MusicCat/releases/download/v0.5.17/mcat-macos-arm64-v0.5.17.tar.gz"
-  sha256 "c636e8543b2447c46d30a6b9c2f894aed865101e3171671b370aa85a710222a6"
+  url "https://github.com/opus-arc/MusicCat/releases/download/v0.5.18/mcat-macos-arm64-v0.5.18.tar.gz"
+  sha256 "ae76c47b651c5ac785e563e1180b24ee6b574a3a0c49ad05bf476359b370f7dd"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -39,6 +39,6 @@ class Mcat < Formula
 
   test do
     assert_path_exists pkgshare/"web/library_server.py"
-    assert_match "mcat 0.5.17", shell_output("#{bin}/mcat --version")
+    assert_match "mcat 0.5.18", shell_output("#{bin}/mcat --version")
   end
 end
