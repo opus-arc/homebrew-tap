@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.1.0.tar.gz"
-  version "1.1.0"
-  sha256 "da6414ae5e0a3dd5e169a0e1bf7032580205dba02b241726686407c9838d242f"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.2.0.tar.gz"
+  version "1.2.0"
+  sha256 "31ad75e5555c3e39661f5c76e8e68df0515a957998bb6243f6938478e08f580c"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -117,9 +117,10 @@ class Pycpp < Formula
 
   def caveats
     <<~EOS
-      Run pycpp init in a trusted Python project. Restart an open PyCharm once
-      after the first plugin installation. Use pycpp clear --dry-run to preview
-      cleanup. The default Git package excludes C++ sources. Back them up separately.
+      Run pycpp init [FOLDER] in a trusted project, then pycpp ls to list packages.
+      Use pycpp move SOURCE DESTINATION to relocate one. Update imports yourself.
+      Restart PyCharm once after a plugin update. Back up C++ sources separately.
+      Preview cleanup with pycpp clear [PATH] --dry-run.
     EOS
   end
 
@@ -132,5 +133,12 @@ class Pycpp < Formula
     system bin/"pycpp", "clear"
     assert_path_exists testpath/"cpp/custom.cpp"
     refute_path_exists testpath/"cpp/tools"
+    system bin/"pycpp", "init", "first", "--no-ide", "--python", python
+    system bin/"pycpp", "move", "first/cpp", "second", "--no-ide"
+    assert_match "second/cpp", shell_output("#{bin}/pycpp ls")
+    assert_path_exists testpath/"second/cpp/api.hpp"
+    refute_path_exists testpath/"first/cpp"
+    system bin/"pycpp", "clear", "second/cpp"
+    assert_path_exists testpath/"cpp/custom.cpp"
   end
 end
