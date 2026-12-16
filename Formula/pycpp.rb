@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.3.1.tar.gz"
-  version "1.3.1"
-  sha256 "fbd9b0b9e1ff28aca8d5dd3680dbbaef150f04bf5116db28f748ab71195b2798"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.0.tar.gz"
+  version "1.4.0"
+  sha256 "6cd4adc487df77d9488e31bedcc8e3cfa189a37bf75cc6a6075340cad40e6317"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -52,7 +52,8 @@ class Pycpp < Formula
 
   def caveats
     <<~EOS
-      Run pycpp init [FOLDER] in a trusted project, then pycpp ls to list packages.
+      Run pycpp init NAME [PARENT] and include public headers in pycpp-bridge.hpp.
+      Run pycpp ls to list packages. Plain pycpp init keeps the classic cpp starter.
       Use pycpp move SOURCE DESTINATION to relocate one. Update imports yourself.
       Restart PyCharm once after a plugin update. Back up C++ sources separately.
       Preview cleanup with pycpp clear [PATH] --dry-run.
@@ -75,12 +76,18 @@ class Pycpp < Formula
     system bin/"pycpp", "clear"
     assert_path_exists testpath/"cpp/custom.cpp"
     refute_path_exists testpath/"cpp/tools"
-    system bin/"pycpp", "init", "first", "--no-ide", "--python", python
-    system bin/"pycpp", "move", "first/cpp", "second", "--no-ide"
-    assert_match "second/cpp", shell_output("#{bin}/pycpp ls")
-    assert_path_exists testpath/"second/cpp/api.hpp"
-    refute_path_exists testpath/"first/cpp"
-    system bin/"pycpp", "clear", "second/cpp"
+    system bin/"pycpp", "init", "example", "first", "--no-ide", "--python", python
+    (testpath/"first/example/node.hpp").write "class Node { public: int value() {return 42;} };"
+    File.write(testpath/"first/example/pycpp-bridge.hpp", '#include "node.hpp"')
+    system bin/"pycpp", "move", "first/example", "second", "--no-ide"
+    assert_match "second/example", shell_output("#{bin}/pycpp ls")
+    refute_path_exists testpath/"first/example"
+    system python, "-c", "from second import example; assert example.Node().value() == 42"
+    assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
+    system bin/"pycpp", "clear", "second/example"
+    assert_path_exists testpath/"second/example/node.hpp"
+    assert_path_exists testpath/"second/example/pycpp-bridge.hpp"
+    refute_path_exists testpath/"second/example/_pycpp"
     assert_path_exists testpath/"cpp/custom.cpp"
   end
 end
