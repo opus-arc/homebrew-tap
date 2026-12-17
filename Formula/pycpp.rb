@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.5.tar.gz"
-  version "1.4.5"
-  sha256 "c3cf987aacd797e70efa019d309a6378f39b798a1b780f68fa18117c6a6f2a95"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.6.tar.gz"
+  version "1.4.6"
+  sha256 "51a23feca9f9dcffe11f6674da930aaf5c7c9c89f951e8e45cd01a2737b03720"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -79,7 +79,16 @@ class Pycpp < Formula
     system bin/"pycpp", "init", "example", "first", "--no-ide", "--python", python
     assert_match "IndentWidth: 4", (testpath/"first/example/.clang-format").read
     (testpath/"first/example/node.hpp").write <<~CPP
-      class Node { public: int value() { return 42; } };
+      #include <map>
+      #include <utility>
+      class Node {
+          int id = 42;
+      public:
+          Node() = default;
+          explicit Node(int key) : id(key) {}
+          int value() { return id; }
+          std::map<std::pair<int, int>, int> counts() { return {{{id, id}, 1}}; }
+      };
       class Pool {
           Node first;
       public:
@@ -95,6 +104,7 @@ class Pycpp < Formula
     system python, "-c", <<~PYTHON
       from second import example
       assert example.Node().value() == 42
+      assert example.Node(3).counts() == {(3, 3): 1}
       pool = example.Pool()
       item = pool.node(1)
       assert isinstance(item, example.PoolNodeRef) and pool.read(item) == 42
