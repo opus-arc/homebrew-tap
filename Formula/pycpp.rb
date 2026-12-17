@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.7.tar.gz"
-  version "1.4.7"
-  sha256 "e7774bf10267a64217793a74208f8d0115bf4765745c5e665d86824c1445d9ef"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.8.tar.gz"
+  version "1.4.8"
+  sha256 "94b1ca19b2a3a454848f5733d31e8601a340d11adabe4085f495723c531ada63"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -83,6 +83,8 @@ class Pycpp < Formula
       #include "item.hpp"
       #include <map>
       #include <utility>
+      #include <vector>
+      using Positions = std::map<std::pair<int, int>, std::vector<int>>;
       class Node {
           int id = 42;
       public:
@@ -90,10 +92,13 @@ class Pycpp < Formula
           explicit Node(int key) : id(key) {}
           int value() { return id; }
           std::map<std::pair<int, int>, int> counts() { return {{{id, id}, 1}}; }
+          Positions echo(const Positions& data) { return data; }
       };
       class Pool {
           Item first{7, 42};
+          Node stored{5};
       public:
+          Node* member(bool enabled) { return enabled ? &stored : nullptr; }
           [[clang::annotate("pycpp:lookup")]]
           Item* item(int key) { return key == first.key ? &first : nullptr; }
           Item* at(int pos) { return pos == 0 ? &first : nullptr; }
@@ -112,6 +117,12 @@ class Pycpp < Formula
       item = pool.at(0)
       assert isinstance(item, example.PoolItemRef) and item.key == 7
       assert pool.read(item) == pool.read(pool.item(7)) == 42
+      view = pool.member(True)
+      assert pool.member(False) is None
+      del pool, item
+      assert isinstance(view, example.Node) and view.value() == 5
+      positions = {(1, 2): [0, 2], (2, 1): [1]}
+      assert view.echo(positions) == positions
     PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
