@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.6.tar.gz"
-  version "1.4.6"
-  sha256 "51a23feca9f9dcffe11f6674da930aaf5c7c9c89f951e8e45cd01a2737b03720"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.7.tar.gz"
+  version "1.4.7"
+  sha256 "e7774bf10267a64217793a74208f8d0115bf4765745c5e665d86824c1445d9ef"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -78,7 +78,9 @@ class Pycpp < Formula
     refute_path_exists testpath/"cpp/tools"
     system bin/"pycpp", "init", "example", "first", "--no-ide", "--python", python
     assert_match "IndentWidth: 4", (testpath/"first/example/.clang-format").read
+    (testpath/"first/example/item.hpp").write "struct Item { int key; int value; };"
     (testpath/"first/example/node.hpp").write <<~CPP
+      #include "item.hpp"
       #include <map>
       #include <utility>
       class Node {
@@ -90,11 +92,12 @@ class Pycpp < Formula
           std::map<std::pair<int, int>, int> counts() { return {{{id, id}, 1}}; }
       };
       class Pool {
-          Node first;
+          Item first{7, 42};
       public:
           [[clang::annotate("pycpp:lookup")]]
-          Node* node(int key) { return key == 1 ? &first : nullptr; }
-          int read(Node* item) { return item->value(); }
+          Item* item(int key) { return key == first.key ? &first : nullptr; }
+          Item* at(int pos) { return pos == 0 ? &first : nullptr; }
+          int read(Item* item) { return item->value; }
       };
     CPP
     File.write(testpath/"first/example/pycpp-bridge.hpp", '#include "node.hpp"')
@@ -106,8 +109,9 @@ class Pycpp < Formula
       assert example.Node().value() == 42
       assert example.Node(3).counts() == {(3, 3): 1}
       pool = example.Pool()
-      item = pool.node(1)
-      assert isinstance(item, example.PoolNodeRef) and pool.read(item) == 42
+      item = pool.at(0)
+      assert isinstance(item, example.PoolItemRef) and item.key == 7
+      assert pool.read(item) == pool.read(pool.item(7)) == 42
     PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
