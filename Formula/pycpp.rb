@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.4.tar.gz"
-  version "1.4.4"
-  sha256 "0f883da4ccfaa204f5ec56f85d1367fa7ff472db55b46fb601e4115a06a4585a"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.5.tar.gz"
+  version "1.4.5"
+  sha256 "c3cf987aacd797e70efa019d309a6378f39b798a1b780f68fa18117c6a6f2a95"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -78,12 +78,27 @@ class Pycpp < Formula
     refute_path_exists testpath/"cpp/tools"
     system bin/"pycpp", "init", "example", "first", "--no-ide", "--python", python
     assert_match "IndentWidth: 4", (testpath/"first/example/.clang-format").read
-    (testpath/"first/example/node.hpp").write "class Node { public: int value() {return 42;} };"
+    (testpath/"first/example/node.hpp").write <<~CPP
+      class Node { public: int value() { return 42; } };
+      class Pool {
+          Node first;
+      public:
+          [[clang::annotate("pycpp:lookup")]]
+          Node* node(int key) { return key == 1 ? &first : nullptr; }
+          int read(Node* item) { return item->value(); }
+      };
+    CPP
     File.write(testpath/"first/example/pycpp-bridge.hpp", '#include "node.hpp"')
     system bin/"pycpp", "move", "first/example", "second", "--no-ide"
     assert_match "second/example", shell_output("#{bin}/pycpp ls")
     refute_path_exists testpath/"first/example"
-    system python, "-c", "from second import example; assert example.Node().value() == 42"
+    system python, "-c", <<~PYTHON
+      from second import example
+      assert example.Node().value() == 42
+      pool = example.Pool()
+      item = pool.node(1)
+      assert isinstance(item, example.PoolNodeRef) and pool.read(item) == 42
+    PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
     assert_path_exists testpath/"second/example/node.hpp"
