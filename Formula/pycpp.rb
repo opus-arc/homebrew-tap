@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.1.tar.gz"
-  version "1.4.1"
-  sha256 "3dad5beb90dc7d3db3f898f5faa528a45e9b76eb10fe65cb881a7de29e302aeb"
+  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.2.tar.gz"
+  version "1.4.2"
+  sha256 "af5cc51eab69f546d2f876add56973dca0e28b11fbca8bfc94a98a9e859029b2"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -77,6 +77,7 @@ class Pycpp < Formula
     assert_path_exists testpath/"cpp/custom.cpp"
     refute_path_exists testpath/"cpp/tools"
     system bin/"pycpp", "init", "example", "first", "--no-ide", "--python", python
+    assert_match "IndentWidth: 4", (testpath/"first/example/.clang-format").read
     (testpath/"first/example/node.hpp").write "class Node { public: int value() {return 42;} };"
     File.write(testpath/"first/example/pycpp-bridge.hpp", '#include "node.hpp"')
     system bin/"pycpp", "move", "first/example", "second", "--no-ide"
@@ -88,6 +89,7 @@ class Pycpp < Formula
     assert_path_exists testpath/"second/example/node.hpp"
     assert_path_exists testpath/"second/example/pycpp-bridge.hpp"
     refute_path_exists testpath/"second/example/_pycpp"
+    refute_path_exists testpath/"second/example/.clang-format"
     assert_path_exists testpath/"cpp/custom.cpp"
   end
 end
