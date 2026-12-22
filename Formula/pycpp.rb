@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/releases/download/v1.6.1/pycpp-v1.6.1-macos-arm64.zip"
-  version "1.6.1"
-  sha256 "1fafe442667182ee263d83251f03414c4fca13b9d8c62f8d039fa84705f23392"
+  url "https://github.com/opus-arc/pycpp/releases/download/v1.7.0/pycpp-v1.7.0-macos-arm64.zip"
+  version "1.7.0"
+  sha256 "7237c49267e0364ad64b4f1c271ceb7d6ee8d791d592342066738fff02dc1fbd"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -104,6 +104,11 @@ class Pycpp < Formula
       inline double weight(std::span<const double, 2> x, float scale) { return (x[0]+x[1])*scale; }
       inline pycpp::Matrix<float, 2> rows(pycpp::Matrix<float, 2> x) { return x; }
       using Positions = std::map<std::pair<int, int>, std::vector<int>>;
+      inline void scale(pycpp::TensorView<float, 2> x) {
+          pycpp::gil_scoped_release release;
+          x.at(1, 0) *= 2;
+      }
+      inline pycpp::Tensor<float, 2> snapshot(pycpp::Tensor<float, 2> x) { return x; }
       class Node {
           int id = 42;
       public:
@@ -147,6 +152,15 @@ class Pycpp < Formula
       assert example.bins(positions) == positions
       assert example.weight(array("d", [1.25, 0.75]), 0.5) == 1.0
       assert example.rows([[1.25, 2.5]]) == [(1.25, 2.5)]
+      values = array("f", [1, 2, 3, 4])
+      matrix = memoryview(values).cast("B").cast("f", (2, 2))
+      example.scale(matrix)
+      assert values[2] == 6
+      out = example.snapshot(matrix)
+      matrix.release()
+      values.append(5)
+      assert isinstance(out, memoryview) and out.shape == (2, 2)
+      assert out.tolist() == [[1, 2], [6, 4]]
     PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
