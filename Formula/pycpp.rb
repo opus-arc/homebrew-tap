@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/releases/download/v1.6.0/pycpp-v1.6.0-macos-arm64.zip"
-  version "1.6.0"
-  sha256 "579985ac6036b81246f446386c9a5788ee3ba0e954f73c113141ffb133b1cc92"
+  url "https://github.com/opus-arc/pycpp/releases/download/v1.6.1/pycpp-v1.6.1-macos-arm64.zip"
+  version "1.6.1"
+  sha256 "1fafe442667182ee263d83251f03414c4fca13b9d8c62f8d039fa84705f23392"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -98,7 +98,7 @@ class Pycpp < Formula
       #include <utility>
       #include <vector>
       using std::map;
-      using Bins = pycpp::dict<std::tuple<int, int>, std::vector<int>>;
+      using Bins = pycpp::unordered_map<std::tuple<int, int>, std::vector<int>>;
       inline map<int, int> counts(map<int, int> x) { return x; }
       inline Bins bins(Bins x) { return x; }
       inline double weight(std::span<const double, 2> x, float scale) { return (x[0]+x[1])*scale; }
