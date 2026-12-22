@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/archive/refs/tags/v1.4.8.tar.gz"
-  version "1.4.8"
-  sha256 "94b1ca19b2a3a454848f5733d31e8601a340d11adabe4085f495723c531ada63"
+  url "https://github.com/opus-arc/pycpp/releases/download/v1.6.0/pycpp-v1.6.0-macos-arm64.zip"
+  version "1.6.0"
+  sha256 "579985ac6036b81246f446386c9a5788ee3ba0e954f73c113141ffb133b1cc92"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -26,7 +26,15 @@ class Pycpp < Formula
     sha256 "b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0"
   end
 
+  def verify_bundle(app)
+    requirement = 'anchor apple generic and identifier "dev.opusarc.pycpp" ' \
+                  'and certificate leaf[subject.OU] = "L746W9JTR3" ' \
+                  'and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
+    system "/usr/bin/codesign", "--verify", "--strict", "-R=#{requirement}", app
+  end
+
   def install
+    verify_bundle buildpath/"PyCpp.app"
     python = Formula["python@3.14"].opt_bin/"python3.14"
     system python, "-m", "venv", "--without-pip", libexec
     wheels = buildpath/"wheels"
@@ -40,13 +48,14 @@ class Pycpp < Formula
     end
     system python, "-m", "pip", "--isolated", "--python", libexec/"bin/python",
            "install", "--no-index", "--no-deps", "--no-compile", *wheels.glob("*.whl")
-    (libexec/"lib/python3.14/site-packages").install "pycppkit"
-    (libexec/"bin/pycpp").write <<~PYTHON
-      #!#{opt_libexec}/bin/python -I
-      import pycppkit
-      pycppkit.main()
-    PYTHON
-    chmod 0755, libexec/"bin/pycpp"
+    libexec.install "PyCpp.app"
+    # Keep bytecode out of the sealed resources, including when older projects
+    # invoke the generator through libexec/bin/python -I -m pycppkit.generate.
+    (libexec/"lib/python3.14/site-packages/pycpp.pth").write <<~PTH
+      import sys; sys.dont_write_bytecode = True
+      ../../../PyCpp.app/Contents/Resources
+    PTH
+    (libexec/"bin").install_symlink libexec/"PyCpp.app/Contents/MacOS/pycpp"
     bin.install_symlink libexec/"bin/pycpp"
   end
 
@@ -55,7 +64,8 @@ class Pycpp < Formula
       Run pycpp init NAME [PARENT] and include public headers in pycpp-bridge.hpp.
       Run pycpp ls to list packages. Plain pycpp init keeps the classic cpp starter.
       Use pycpp move SOURCE DESTINATION to relocate one. Update imports yourself.
-      Restart PyCharm once after a plugin update. Back up C++ sources separately.
+      Restart PyCharm once after a plugin update. Existing sharing rules are preserved.
+      New packages share sources by default. Use init --binary-only to keep sources local.
       Preview cleanup with pycpp clear [PATH] --dry-run.
     EOS
   end
@@ -81,9 +91,18 @@ class Pycpp < Formula
     (testpath/"first/example/item.hpp").write "struct Item { int key; int value; };"
     (testpath/"first/example/node.hpp").write <<~CPP
       #include "item.hpp"
+      #include "_pycpp/pycpp.hpp"
+      #include <span>
+      #include <tuple>
       #include <map>
       #include <utility>
       #include <vector>
+      using std::map;
+      using Bins = pycpp::dict<std::tuple<int, int>, std::vector<int>>;
+      inline map<int, int> counts(map<int, int> x) { return x; }
+      inline Bins bins(Bins x) { return x; }
+      inline double weight(std::span<const double, 2> x, float scale) { return (x[0]+x[1])*scale; }
+      inline pycpp::Matrix<float, 2> rows(pycpp::Matrix<float, 2> x) { return x; }
       using Positions = std::map<std::pair<int, int>, std::vector<int>>;
       class Node {
           int id = 42;
@@ -123,6 +142,11 @@ class Pycpp < Formula
       assert isinstance(view, example.Node) and view.value() == 5
       positions = {(1, 2): [0, 2], (2, 1): [1]}
       assert view.echo(positions) == positions
+      from array import array
+      assert example.counts({1: 12}) == {1: 12}
+      assert example.bins(positions) == positions
+      assert example.weight(array("d", [1.25, 0.75]), 0.5) == 1.0
+      assert example.rows([[1.25, 2.5]]) == [(1.25, 2.5)]
     PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
@@ -131,5 +155,6 @@ class Pycpp < Formula
     refute_path_exists testpath/"second/example/_pycpp"
     refute_path_exists testpath/"second/example/.clang-format"
     assert_path_exists testpath/"cpp/custom.cpp"
+    verify_bundle libexec/"PyCpp.app"
   end
 end
