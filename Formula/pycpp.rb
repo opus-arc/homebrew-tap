@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/releases/download/v1.7.0/pycpp-v1.7.0-macos-arm64.zip"
-  version "1.7.0"
-  sha256 "7237c49267e0364ad64b4f1c271ceb7d6ee8d791d592342066738fff02dc1fbd"
+  url "https://github.com/opus-arc/pycpp/releases/download/v2.0.0/pycpp-v2.0.0-macos-arm64.zip"
+  version "2.0.0"
+  sha256 "be6fd8c5779b6854943c3a7afb05c00042c88a91e2def7ca2d4b979c59ec4fdd"
 
   depends_on arch: :arm64
   depends_on "cmake"
@@ -92,6 +92,7 @@ class Pycpp < Formula
     (testpath/"first/example/node.hpp").write <<~CPP
       #include "item.hpp"
       #include "_pycpp/pycpp.hpp"
+      #include <array>
       #include <span>
       #include <tuple>
       #include <map>
@@ -102,13 +103,12 @@ class Pycpp < Formula
       inline map<int, int> counts(map<int, int> x) { return x; }
       inline Bins bins(Bins x) { return x; }
       inline double weight(std::span<const double, 2> x, float scale) { return (x[0]+x[1])*scale; }
-      inline pycpp::Matrix<float, 2> rows(pycpp::Matrix<float, 2> x) { return x; }
+      using Rows = std::vector<std::array<float, 2>>;
+      inline Rows rows(Rows x) { return x; }
       using Positions = std::map<std::pair<int, int>, std::vector<int>>;
-      inline void scale(pycpp::TensorView<float, 2> x) {
-          pycpp::gil_scoped_release release;
-          x.at(1, 0) *= 2;
-      }
-      inline pycpp::Tensor<float, 2> snapshot(pycpp::Tensor<float, 2> x) { return x; }
+      inline void scale(std::span<float, 4> x) { x[2] *= 2; }
+      [[clang::annotate("pycpp:buffer")]]
+      inline std::vector<float> snapshot(std::vector<float> x) { return x; }
       class Node {
           int id = 42;
       public:
@@ -156,11 +156,11 @@ class Pycpp < Formula
       matrix = memoryview(values).cast("B").cast("f", (2, 2))
       example.scale(matrix)
       assert values[2] == 6
-      out = example.snapshot(matrix)
       matrix.release()
+      out = example.snapshot(values)
       values.append(5)
-      assert isinstance(out, memoryview) and out.shape == (2, 2)
-      assert out.tolist() == [[1, 2], [6, 4]]
+      assert isinstance(out, memoryview) and out.shape == (4,) and out.format == "f"
+      assert out.tolist() == [1, 2, 6, 4]
     PYTHON
     assert_path_exists testpath/"second/example/_pycpp/__init__.pyi"
     system bin/"pycpp", "clear", "second/example"
