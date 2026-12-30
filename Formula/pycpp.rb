@@ -1,9 +1,9 @@
 class Pycpp < Formula
   desc "Build importable C++ packages for Python and wire up PyCharm on macOS"
   homepage "https://github.com/opus-arc/pycpp"
-  url "https://github.com/opus-arc/pycpp/releases/download/v2.4.0/pycpp-v2.4.0-macos-arm64.zip"
-  version "2.4.0"
-  sha256 "263e815d6064fc3af1138586fd252cb4c8d589186eb8113b83231872f9ef9f8a"
+  url "https://github.com/opus-arc/pycpp/releases/download/v2.5.0/pycpp-v2.5.0-macos-arm64.zip"
+  version "2.5.0"
+  sha256 "c42ffadbb9c589892bda679ef9cebc96a1f1a321b711c0fe0c750fbf2f4574f5"
 
   depends_on arch: :arm64
   depends_on "cmake"
